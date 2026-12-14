@@ -5,7 +5,7 @@ on:
 
 jobs:
   android:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v5
@@ -22,11 +22,6 @@ jobs:
       - name: Configurar Android SDK
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "Android SDK Manager nao encontrado"
-            exit 1
-          fi
-          echo "SDK Manager: $SDKMANAGER"
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Preparar aplicativo
@@ -39,15 +34,18 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Corrigir repositorios Maven
+        run: |
+          find android node_modules/@capacitor -name '*.gradle' -type f -exec sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }|g' {} +
+
       - name: Compilar APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --no-daemon --console=plain
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: Recarga-EV-APK-teste
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
